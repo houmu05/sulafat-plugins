@@ -1,0 +1,37 @@
+# Sulafat Lua 插件
+
+为 [Sulafat / 天琴](https://github.com/houmu05/sulafat) 提供的 Lua 插件集合。插件**不随 Sulafat 应用本体分发**，需要按需安装到 Sulafat 的插件目录。
+
+## 当前插件
+
+| 插件 | 说明 |
+| --- | --- |
+| [`sulafat.netease`](plugins/sulafat.netease) | 网易云音乐 Lua 网关：搜索、歌词、登录、歌单/收藏、评论、按账号会员等级分级的音质选择 |
+
+## 安装
+
+1. 在 Sulafat 的「设置 → Lua 插件」中打开 **Lua 总开关**。
+2. 把插件文件夹（例如 `plugins\sulafat.netease`）复制到 Sulafat 的插件目录：
+   - Windows：`%LOCALAPPDATA%\Lilt\plugins\sulafat.netease`
+   - 使用自定义数据目录时：`<LILT_DATA_DIR>\plugins\sulafat.netease`
+3. 回到「设置 → Lua 插件」点「重新加载插件」，确认插件出现在列表中并打开它的启用开关。
+
+示例（PowerShell）：
+
+```powershell
+$src = ".\plugins\sulafat.netease"
+$dst = Join-Path $env:LOCALAPPDATA "Lilt\plugins\sulafat.netease"
+New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+Copy-Item -Path $src -Destination $dst -Recurse -Force
+```
+
+## 插件目录约定
+
+- 每个插件一个文件夹，必须包含 `manifest.json`（Lazer schema 1 风格）和入口文件（默认 `entry.lua` 或 `main.lua`）。
+- 入口返回 `{ call = function(operation, args) ... end }`；包内模块通过 `require("ncm.module")` 加载。
+- 插件只能访问 `manifest.json` 的 `permissions.network` 白名单 HTTPS 主机，数据写入自身隔离 storage（`plugin_data/<id>/storage.json`）。
+- 不在本仓库放置闭源 `lazer.netease` 插件源码。
+
+## 许可证
+
+本仓库原创代码与文档采用 **GPL-3.0-or-later**，见 [LICENSE](LICENSE)。第三方组件与上游服务条款保持不变。
