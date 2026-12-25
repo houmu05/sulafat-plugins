@@ -15,6 +15,7 @@
    - Windows：`%LOCALAPPDATA%\Lilt\plugins\sulafat.netease`
    - 使用自定义数据目录时：`<LILT_DATA_DIR>\plugins\sulafat.netease`
 3. 回到「设置 → Lua 插件」点「重新加载插件」，确认插件出现在列表中并打开它的启用开关。
+4. 第一次启动时 Sulafat 会弹出该插件的「网络访问权限」授权框，列出清单声明的白名单域名；确认「允许网络访问」打开后点「关闭」。关闭开关会拒绝网络，插件只能在离线状态运行；允许后也只能访问清单里的域名。
 
 示例（PowerShell）：
 
@@ -30,6 +31,7 @@ Copy-Item -Path $src -Destination $dst -Recurse -Force
 - 每个插件一个文件夹，必须包含 `manifest.json`（Lazer schema 1 风格）和入口文件（默认 `entry.lua` 或 `main.lua`）。
 - 入口返回 `{ call = function(operation, args) ... end }`；包内模块通过 `require("ncm.module")` 加载。
 - 插件只能访问 `manifest.json` 的 `permissions.network` 白名单 HTTPS 主机，数据写入自身隔离 storage（`plugin_data/<id>/storage.json`）。
+- 首次加载某个声明网络的插件时，Sulafat 会弹出网络访问授权框；未授权或被拒绝的插件以空白名单运行，任何 HTTPS 请求都会失败。
 - 不在本仓库放置闭源 `lazer.netease` 插件源码。
 
 ## 许可证

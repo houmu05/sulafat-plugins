@@ -25,6 +25,7 @@ plugins/
 - 运行时为 Luau（mlua），不是 Lazer 的 Lua 5.3；只能使用 Sulafat 已实现的 host 子集（json/url/log/info/resource/storage/cookie/now/random_hex/sleep/crypto/http）。`host.http` 仅 Windows 有 WinHTTP 传输，且仅 HTTPS + manifest 白名单主机 + 公网 IP 预检 + 禁重定向；响应 8 MiB、请求体 2 MiB。
 - **不得复制闭源 `lazer.netease` 源码或读取 Lazer 的 `lua_plugin_data`**；用户本机安装的闭源插件属于用户个人，不入本仓库。
 - 用户可见文案（manifest description / 插件输出）保持平台无关、简明，不写“未复制 Lazer”之类的免责声明；来源与授权边界写在本文件与文档中。
+- 网络访问授权：Sulafat 在插件首次加载时用 `plugin_network_grants`（`state.json` 内 per-plugin true/false）做首次确认，弹出网络权限对话框（域名白名单、允许网络访问开关、本地存储说明）；未确认或拒绝时加载器把 manifest 的 `permissions.network` 清空，使 `host.http` 与 `download_media` 全部拒绝；允许后仍按 manifest 精确 host+port 白名单校验。
 
 ## `sulafat.netease` 实现要点
 
