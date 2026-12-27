@@ -1,0 +1,42 @@
+{
+  "id": "sulafat.bilibili",
+  "name": "哔哩哔哩",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "type": "gateway",
+  "provider": "bilibili",
+  "entry": "entry.lua",
+  "description": "哔哩哔哩 Lua 网关：WBI 搜索、DASH 音频取流、站内字幕与 LRCLIB 歌词、收藏夹、扫码/Cookie 登录。",
+  "author": "Sulafat",
+  "capabilities": [
+    "search",
+    "browseAlbums",
+    "playlists",
+    "editPlaylists",
+    "favorites",
+    "lyrics",
+    "recommendations",
+    "charts",
+    "homeFeed",
+    "comments",
+    "radio"
+  ],
+  "auth": ["qr", "cookie"],
+  "permissions": {
+    "network": [
+      "api.bilibili.com",
+      "passport.bilibili.com",
+      "www.bilibili.com",
+      "*.hdslb.com",
+      "*.bilivideo.com",
+      "*.bilivideo.cn",
+      "*.bilivideo.com:8082",
+      "*.bilivideo.cn:8082",
+      "lrclib.net"
+    ],
+    "media": [],
+    "storage": true,
+    "filesystem": false,
+    "data": []
+  }
+}

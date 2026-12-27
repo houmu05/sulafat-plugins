@@ -17,6 +17,7 @@
 | 插件 | 说明 |
 | --- | --- |
 | [`sulafat.netease`](plugins/sulafat.netease) | 网易云音乐 Lua 网关：搜索、歌词、登录、歌单/收藏、评论、按账号会员等级分级的音质选择 |
+| [`sulafat.bilibili`](plugins/sulafat.bilibili) | 哔哩哔哩 Lua 网关：WBI 搜索、DASH 音频取流、字幕/LRCLIB 歌词、收藏夹、扫码/Cookie 登录 |
 
 ## 安装
 
