@@ -7,7 +7,7 @@
 
 ```text
 plugins/
-└─ sulafat.netease/        网易云音乐网关（v0.2.0）
+└─ sulafat.netease/        网易云音乐网关（v0.2.1）
    ├─ manifest.json        id/provider/entry/permissions.network/capabilities/auth
    ├─ entry.lua            Lazer Lua API v1 操作表、describe、错误映射
    └─ ncm/
@@ -32,7 +32,7 @@ plugins/
 - clean-room 实现网易云公开 web/weapi/eapi 端点：AES-128-CBC/ECB、textbook RSA（`rsa_modpow`）、md5 digest；设备 Cookie 仅 eapi 注入；响应 AES-ECB hex 解密回退。
 - 错误统一为 `{ error = { code?, httpStatus?, reason } }`：鉴权（40/41/44/301/302/401/403/HTTP 401）→ `code=40, httpStatus=401`；限流（-460/406/429/HTTP 429）→ `httpStatus=429`。
 - 音质：`standard/higher/exhigh/lossless/hires`，默认 `exhigh`；caps `free=higher`、`vip=lossless`、`svip=hires`；`stream(id, quality)` 按 `model.membership` 封顶并沿阶梯向下回退请求 `/api/song/enhance/player/url/v1`，`freeTrialInfo` 试用返回错误码 70。
-- 会员判定：SVIP=`vipRights.redplus` 且 `vipCode=300`；VIP=`vipRights.associator.rights`、`vipType=11` 或有效 `musicPackage`；否则 free。账号查询 `/api/w/nuser/account/get` 缓存 5 分钟。
+- 会员判定：`model.membership(profile)` 先按 `vipRights.redplus`（`vipCode=300`）→ SVIP、`vipRights.associator.rights`/`musicPackage` → VIP、`vipType=11/110`（黑胶 VIP）→ VIP；`account.fetch_user` 再调用 `/api/music-vip-membership/client/vip/info`（vip_info_v2，带 `expireTime`/`now`）按有效权益精确区分 SVIP/VIP，请求失败时回退 profile 判定；否则 free。账号查询 `/api/w/nuser/account/get` 缓存 5 分钟。
 - 已实现但未全部联调的操作：账户（Cookie/密码/验证码/QR/logout/exportCookie）、目录（专辑/艺术家/歌单/收藏）、发现（首页/排行/推荐/电台）、社交（评论/一起听/上报）。真实联网验证范围见根目录文档或 Sulafat 的 `docs/PLUGINS-NETEASE.md`。
 
 ## 安装

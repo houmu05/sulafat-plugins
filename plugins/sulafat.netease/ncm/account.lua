@@ -35,6 +35,12 @@ local function fetch_user()
         return nil
     end
     local membership = model.membership(profile)
+    local ok_vip, vip = pcall(wire.request, "/api/music-vip-membership/client/vip/info", {
+        userId = id,
+    }, "weapi")
+    if ok_vip and type(vip) == "table" and type(vip.data) == "table" then
+        membership = model.membership_info(vip.data, membership)
+    end
     local name = model.trim(profile.nickname)
     if name == "" then
         name = id

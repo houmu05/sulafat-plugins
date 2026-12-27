@@ -350,8 +350,8 @@ function M.comment_list(value)
 end
 
 -- Membership from the signed-in profile. SVIP exposes a RedPlus (`redplus`)
--- right with vipCode 300; black-vinyl VIP exposes `associator.rights` or
--- vipType 11. Music-package subscribers are treated as VIP for quality caps.
+-- right with vipCode 300. Black-vinyl / legacy VIP exposes `associator.rights`,
+-- vipType 11 or 110. Music-package subscribers are treated as VIP for quality caps.
 function M.membership(profile)
     if type(profile) ~= "table" then
         return "free"
@@ -365,12 +365,54 @@ function M.membership(profile)
     if associator ~= nil and associator.rights == true then
         return "vip"
     end
-    if M.number(profile.vipType, 0) == 11 then
+    local vip_type = M.number(profile.vipType, 0)
+    if vip_type == 11 or vip_type == 110 then
         return "vip"
     end
     local package = type(rights.musicPackage) == "table" and rights.musicPackage or nil
     if package ~= nil and package.rights == true and M.number(package.vipCode, 0) > 0 then
         return "vip"
+    end
+    return "free"
+end
+
+local function active_vip_entry(entry, expected_code, now)
+    if type(entry) ~= "table" then
+        return false
+    end
+    if entry.rights == false then
+        return false
+    end
+    if expected_code ~= nil and M.number(entry.vipCode, 0) ~= expected_code then
+        return false
+    end
+    if M.number(entry.vipLevel, 0) <= 0 then
+        return false
+    end
+    local expire = M.number(entry.expireTime, 0)
+    if expire > 0 and now > 0 and expire <= now then
+        return false
+    end
+    return true
+end
+
+-- Membership from `/api/music-vip-membership/client/vip/info` (vipInfoV2),
+-- which carries valid expiry times for redplus/associator/musicPackage. The
+-- account profile endpoint omits `vipRights`, so use its vipType only as a
+-- fallback when this lookup is unavailable.
+function M.membership_info(info, fallback)
+    if type(info) ~= "table" then
+        return fallback or "free"
+    end
+    local now = M.number(info.now, 0)
+    if active_vip_entry(info.redplus, 300, now) then
+        return "svip"
+    end
+    if active_vip_entry(info.associator, nil, now) or active_vip_entry(info.musicPackage, nil, now) then
+        return "vip"
+    end
+    if fallback == "svip" or fallback == "vip" then
+        return fallback
     end
     return "free"
 end
