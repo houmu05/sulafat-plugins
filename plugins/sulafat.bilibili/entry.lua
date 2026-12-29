@@ -67,7 +67,12 @@ local operations = {
   logout = function() return auth.logout() end,
 
   search = function(args)
-    return catalog.search(arg(args, "query", "keyword"), arg(args, "limit"), arg(args, "offset"))
+    return catalog.search(
+      arg(args, "query", "keyword"),
+      arg(args, "limit"),
+      arg(args, "offset"),
+      arg(args, "types")
+    )
   end,
   song = function(args) return catalog.song(arg(args, "id")) end,
   album = function(args) return catalog.album(arg(args, "id")) end,

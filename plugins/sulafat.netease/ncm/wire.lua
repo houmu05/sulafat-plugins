@@ -245,7 +245,9 @@ function M.request(path, payload, mode, opts)
             if opts.allow_empty then
                 return {}
             end
-            error("Gateway code 70", 0)
+            -- Empty or undecodable 2xx bodies are a transient upstream
+            -- response failure, distinct from a valid "no lyrics" answer.
+            error("Gateway code 502", 0)
         end
         error("HTTP " .. model.text(status), 0)
     end

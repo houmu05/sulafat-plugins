@@ -116,7 +116,12 @@ local function qr_check(args)
 end
 
 local function search(args)
-    return catalog.search(arg(args, "query", "keyword"), arg(args, "limit"), arg(args, "offset"))
+    return catalog.search(
+        arg(args, "query", "keyword"),
+        arg(args, "limit"),
+        arg(args, "offset"),
+        arg(args, "types")
+    )
 end
 
 local function song(args)
@@ -341,8 +346,8 @@ local function failure(message)
     if code == 40 or code == 41 or code == 44 or code == 301 or code == 302 or code == 401 or code == 403 then
         code = 40
         status = 401
-    elseif code == -460 or code == 406 or code == 429 or status == 429 then
-        if code == -460 or code == 406 then
+    elseif code == -460 or code == 406 or code == 405 or code == 429 or status == 429 then
+        if code == -460 or code == 406 or code == 405 then
             code = nil
         end
         status = 429

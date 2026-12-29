@@ -81,7 +81,20 @@ end
 local SEARCH_ROW_CEILING = 35
 local SEARCH_PAGE_SIZE = SEARCH_ROW_CEILING
 
-function M.search(query, limit, offset)
+local function wants_search_type(types, name)
+  if type(types) ~= "table" then return true end
+  local count = 0
+  for key in pairs(types) do
+    if type(key) == "number" then count = count + 1 end
+  end
+  if count == 0 then return true end
+  for _, item in ipairs(types) do
+    if item == name then return true end
+  end
+  return false
+end
+
+function M.search(query, limit, offset, types)
   local keyword = util.text(query)
   if keyword == "" then return { songs = {}, albums = {}, artists = {}, playlists = {} } end
   local asked = util.number(limit, 30)
@@ -93,22 +106,28 @@ function M.search(query, limit, offset)
   local cap = SEARCH_PAGE_SIZE
   local hops = pager.hops(skip, want, cap)
 
-  local songs = pager.walk("search:video:" .. keyword, function(pn)
-    local body = wbi.get("/x/web-interface/wbi/search/type", {
-      search_type = "video", keyword = keyword, page = pn, page_size = cap,
-    })
-    local data = data_of(body)
-    return song_rows(data.result), util.opt_number(data.numResults)
-  end, want, skip, hops, nil, { cap = cap, budget = pager.SIGNED_BUDGET })
+  local songs = {}
+  if wants_search_type(types, "songs") then
+    songs = pager.walk("search:video:" .. keyword, function(pn)
+      local body = wbi.get("/x/web-interface/wbi/search/type", {
+        search_type = "video", keyword = keyword, page = pn, page_size = cap,
+      })
+      local data = data_of(body)
+      return song_rows(data.result), util.opt_number(data.numResults)
+    end, want, skip, hops, nil, { cap = cap, budget = pager.SIGNED_BUDGET })
+  end
 
-  local artists = pager.walk("search:user:" .. keyword, function(pn)
-    local body = wbi.get("/x/web-interface/wbi/search/type", {
-      search_type = "bili_user", keyword = keyword, page = pn, page_size = cap,
-    })
-    local data = data_of(body)
-    return util.map_rows(util.list(data.result), models.artist_row),
-           util.opt_number(data.numResults)
-  end, want, skip, hops, nil, { cap = cap, budget = pager.SIGNED_BUDGET })
+  local artists = {}
+  if wants_search_type(types, "artists") then
+    artists = pager.walk("search:user:" .. keyword, function(pn)
+      local body = wbi.get("/x/web-interface/wbi/search/type", {
+        search_type = "bili_user", keyword = keyword, page = pn, page_size = cap,
+      })
+      local data = data_of(body)
+      return util.map_rows(util.list(data.result), models.artist_row),
+             util.opt_number(data.numResults)
+    end, want, skip, hops, nil, { cap = cap, budget = pager.SIGNED_BUDGET })
+  end
 
   return {
     songs = songs, albums = {}, artists = artists, playlists = {},

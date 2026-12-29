@@ -112,7 +112,28 @@ local function cloudsearch(kind, keyword, take, skip)
     return result
 end
 
-function M.search(query, limit, offset)
+local function wants_search_type(types, name)
+    if type(types) ~= "table" then
+        return true
+    end
+    local count = 0
+    for key in pairs(types) do
+        if type(key) == "number" then
+            count = count + 1
+        end
+    end
+    if count == 0 then
+        return true
+    end
+    for _, item in ipairs(types) do
+        if item == name then
+            return true
+        end
+    end
+    return false
+end
+
+function M.search(query, limit, offset, types)
     local keyword = model.trim(query)
     if keyword == "" then
         error("Gateway code 400", 0)
@@ -124,35 +145,43 @@ function M.search(query, limit, offset)
     local artists = {}
     local playlists = {}
 
-    local song_result = cloudsearch(1, keyword, take, skip)
-    for _, row in ipairs(model.window(model.list(song_result.songs), take, 0)) do
-        local song = model.song(row, true)
-        if song ~= nil then
-            songs[#songs + 1] = song
+    if wants_search_type(types, "songs") then
+        local song_result = cloudsearch(1, keyword, take, skip)
+        for _, row in ipairs(model.window(model.list(song_result.songs), take, 0)) do
+            local song = model.song(row, true)
+            if song ~= nil then
+                songs[#songs + 1] = song
+            end
         end
     end
 
-    local album_result = cloudsearch(10, keyword, take, skip)
-    for _, row in ipairs(model.window(model.list(album_result.albums), take, 0)) do
-        local album = model.album(row)
-        if album ~= nil then
-            albums[#albums + 1] = album
+    if wants_search_type(types, "albums") then
+        local album_result = cloudsearch(10, keyword, take, skip)
+        for _, row in ipairs(model.window(model.list(album_result.albums), take, 0)) do
+            local album = model.album(row)
+            if album ~= nil then
+                albums[#albums + 1] = album
+            end
         end
     end
 
-    local artist_result = cloudsearch(100, keyword, take, skip)
-    for _, row in ipairs(model.window(model.list(artist_result.artists), take, 0)) do
-        local artist = model.artist(row)
-        if artist ~= nil then
-            artists[#artists + 1] = artist
+    if wants_search_type(types, "artists") then
+        local artist_result = cloudsearch(100, keyword, take, skip)
+        for _, row in ipairs(model.window(model.list(artist_result.artists), take, 0)) do
+            local artist = model.artist(row)
+            if artist ~= nil then
+                artists[#artists + 1] = artist
+            end
         end
     end
 
-    local playlist_result = cloudsearch(1000, keyword, take, skip)
-    for _, row in ipairs(model.window(model.list(playlist_result.playlists), take, 0)) do
-        local playlist = model.playlist(row, nil)
-        if playlist ~= nil then
-            playlists[#playlists + 1] = playlist
+    if wants_search_type(types, "playlists") then
+        local playlist_result = cloudsearch(1000, keyword, take, skip)
+        for _, row in ipairs(model.window(model.list(playlist_result.playlists), take, 0)) do
+            local playlist = model.playlist(row, nil)
+            if playlist ~= nil then
+                playlists[#playlists + 1] = playlist
+            end
         end
     end
 

@@ -46,7 +46,8 @@ plugins/
 
 ## `sulafat.netease` 实现要点
 
-- clean-room 实现网易云公开 web/weapi/eapi 端点：AES-128-CBC/ECB、textbook RSA（`rsa_modpow`）、md5 digest；设备 Cookie 仅 eapi 注入；响应 AES-ECB hex 解密回退。
+- clean-room 实现网易云公开 web/weapi/eapi 端点：AES-128-CBC/ECB、textbook RSA（`rsa_modpow`）、md5 digest；设备 Cookie 仅 eapi 注入；响应 AES-ECB hex 解密回退。HTTP 2xx 但响应体为空/不可解析时抛 `Gateway code 502`（可重试上游异常，区别于无歌词的 70）；业务码 405 按限流归并为 `httpStatus=429`。
+- `search` 支持可选 `types` 数组（`songs`/`albums`/`artists`/`playlists`）只请求所需分类，未传或空数组时维持四类全查；宿主本地曲目补全只传 `["songs"]` 以减少单次查找请求数。
 - 错误统一为 `{ error = { code?, httpStatus?, reason } }`：鉴权（40/41/44/301/302/401/403/HTTP 401）→ `code=40, httpStatus=401`；限流（-460/406/429/HTTP 429）→ `httpStatus=429`。
 - 音质：`standard/higher/exhigh/lossless/hires`，默认 `exhigh`；caps `free=higher`、`vip=lossless`、`svip=hires`；`stream(id, quality)` 按 `model.membership` 封顶并沿阶梯向下回退请求 `/api/song/enhance/player/url/v1`，`freeTrialInfo` 试用返回错误码 70。
 - 会员判定：`model.membership(profile)` 先按 `vipRights.redplus`（`vipCode=300`）→ SVIP、`vipRights.associator.rights`/`musicPackage` → VIP、`vipType=11/110`（黑胶 VIP）→ VIP；`account.fetch_user` 再调用 `/api/music-vip-membership/client/vip/info`（vip_info_v2，带 `expireTime`/`now`）按有效权益精确区分 SVIP/VIP，请求失败时回退 profile 判定；否则 free。账号查询 `/api/w/nuser/account/get` 缓存 5 分钟。
@@ -56,7 +57,7 @@ plugins/
 
 - 参考公开 Web 接口（`Yuelioi/bpi-rs` 的端点与参数）与 Lazer 社区插件 `community.bilibili.music` 的调用结构，适配 Sulafat host 子集（仅 `host.http`/`host.crypto`/`host.storage_*`/`host.cookie_*`/`host.json_*`/`host.url_*`/`host.now`；不使用 `host.add_setting`、`host.http_json`、Lazer 页面/复制 API）；运行于 Luau，字符串按字节处理。
 - 网络白名单 9 项：`api.bilibili.com`、`passport.bilibili.com`、`www.bilibili.com`、`*.hdslb.com`、`*.bilivideo.com`、`*.bilivideo.cn`、`*.bilivideo.com:8082`、`*.bilivideo.cn:8082`、`lrclib.net`。Sulafat 白名单精确校验端口，B 站 `mcdn.bilivideo.cn` 等 CDN 会返回 `:8082` 地址，因此显式声明端口；第三方 PCDN 域名不入白名单，`stream.lua` 只保留名单内主机并优先 443 URL。
-- 搜索：`/x/web-interface/wbi/search/type`（`search_type=video`/`bili_user`）WBI 签名（`host.crypto` md5，salt 内存 30 分钟 + storage 6 小时；`-403`/transient 时刷新 salt 重试一次）；单次最多 35 行。设备态 `buvid3`/`buvid4` 来自 `/x/frontend/finger/spi` 并持久化。
+- 搜索：`/x/web-interface/wbi/search/type`（`search_type=video`/`bili_user`）WBI 签名（`host.crypto` md5，salt 内存 30 分钟 + storage 6 小时；`-403`/transient 时刷新 salt 重试一次）；单次最多 35 行；支持可选 `types` 数组跳过未请求的 `songs`/`artists` 分类。设备态 `buvid3`/`buvid4` 来自 `/x/frontend/finger/spi` 并持久化。
 - 取流：`/x/player/playurl`（`fnval=4048`）选 DASH 音轨；Sulafat 档位 `standard→30216`、`higher→30232`、`exhigh→30280`、`lossless/hires→30251`（`dash.flac` 优先，缺失回退最接近 AAC）；返回 `Referer`/`User-Agent` 头与真实 `quality`/`bitRate`；180 秒缓存 + 15 秒内同曲同音质重试轮换 `backupUrl`。
 - 歌词：`/x/player/wbi/v2` 站内字幕（语言优先级人工中文 > `ai-zh` > 其他 `ai-*`）拼成 LRC 字符串，LRCLIB 兜底；均无结果抛 `code=70`。Sulafat 在线歌词解析读取候选 `lrc`，所以这里返回 `{ synced, lrc }` 而不是 `lines[]`。
 - 登录：Cookie 登录要求 `SESSDATA` 与 `bili_jct`；QR 使用 `passport.bilibili.com` 的 `qrcode/generate` + `qrcode/poll`（`86038/86101/86090/0` → `800/801/802/803`）；`qrUrl` 补 `from=main_web` 并返回裸字符串。匿名请求的 `Set-Cookie` 不再合并进持久化登录 Cookie（仅 QR 流程或已有登录 Cookie 的请求合并），启动时清理不含 `SESSDATA` 的脏 `session_cookie`。
