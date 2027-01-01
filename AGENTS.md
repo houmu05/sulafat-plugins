@@ -7,7 +7,7 @@
 
 ```text
 plugins/
-├─ sulafat.netease/        网易云音乐网关（v0.2.1）
+├─ sulafat.netease/        网易云音乐网关（v0.2.2）
 │  ├─ manifest.json        id/provider/entry/permissions.network/capabilities/auth
 │  ├─ entry.lua            Lazer Lua API v1 操作表、describe、错误映射
 │  └─ ncm/
