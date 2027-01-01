@@ -46,7 +46,7 @@ plugins/
 
 ## `sulafat.netease` 实现要点
 
-- clean-room 实现网易云公开 web/weapi/eapi 端点：AES-128-CBC/ECB、textbook RSA（`rsa_modpow`）、md5 digest；设备 Cookie 仅 eapi 注入；响应 AES-ECB hex 解密回退。HTTP 2xx 但响应体为空/不可解析时抛 `Gateway code 502`（可重试上游异常，区别于无歌词的 70）；业务码 405 按限流归并为 `httpStatus=429`。
+- clean-room 实现网易云公开 web/weapi/eapi 端点：AES-128-CBC/ECB、textbook RSA（`rsa_modpow`）、md5 digest；设备 Cookie 仅 eapi 注入；响应 AES-ECB hex 解密回退。HTTP 2xx 但响应体为空/不可解析时抛 `Gateway code 502`（可重试上游异常，区别于无歌词的 70）；业务码 405 按限流归并为 `httpStatus=429`。`lyrics` 遇到 `pureMusic`/`nolyric`（主接口或回退接口）返回候选 `{ { pureMusic = true } }`，宿主据此显示“纯音乐”而不是“未找到歌词”。
 - `search` 支持可选 `types` 数组（`songs`/`albums`/`artists`/`playlists`）只请求所需分类，未传或空数组时维持四类全查；宿主本地曲目补全只传 `["songs"]` 以减少单次查找请求数。
 - 错误统一为 `{ error = { code?, httpStatus?, reason } }`：鉴权（40/41/44/301/302/401/403/HTTP 401）→ `code=40, httpStatus=401`；限流（-460/406/429/HTTP 429）→ `httpStatus=429`。
 - 音质：`standard/higher/exhigh/lossless/hires`，默认 `exhigh`；caps `free=higher`、`vip=lossless`、`svip=hires`；`stream(id, quality)` 按 `model.membership` 封顶并沿阶梯向下回退请求 `/api/song/enhance/player/url/v1`，`freeTrialInfo` 试用返回错误码 70。
@@ -59,7 +59,7 @@ plugins/
 - 网络白名单 9 项：`api.bilibili.com`、`passport.bilibili.com`、`www.bilibili.com`、`*.hdslb.com`、`*.bilivideo.com`、`*.bilivideo.cn`、`*.bilivideo.com:8082`、`*.bilivideo.cn:8082`、`lrclib.net`。Sulafat 白名单精确校验端口，B 站 `mcdn.bilivideo.cn` 等 CDN 会返回 `:8082` 地址，因此显式声明端口；第三方 PCDN 域名不入白名单，`stream.lua` 只保留名单内主机并优先 443 URL。
 - 搜索：`/x/web-interface/wbi/search/type`（`search_type=video`/`bili_user`）WBI 签名（`host.crypto` md5，salt 内存 30 分钟 + storage 6 小时；`-403`/transient 时刷新 salt 重试一次）；单次最多 35 行；支持可选 `types` 数组跳过未请求的 `songs`/`artists` 分类。设备态 `buvid3`/`buvid4` 来自 `/x/frontend/finger/spi` 并持久化。
 - 取流：`/x/player/playurl`（`fnval=4048`）选 DASH 音轨；Sulafat 档位 `standard→30216`、`higher→30232`、`exhigh→30280`、`lossless/hires→30251`（`dash.flac` 优先，缺失回退最接近 AAC）；返回 `Referer`/`User-Agent` 头与真实 `quality`/`bitRate`；180 秒缓存 + 15 秒内同曲同音质重试轮换 `backupUrl`。
-- 歌词：`/x/player/wbi/v2` 站内字幕（语言优先级人工中文 > `ai-zh` > 其他 `ai-*`）拼成 LRC 字符串，LRCLIB 兜底；均无结果抛 `code=70`。Sulafat 在线歌词解析读取候选 `lrc`，所以这里返回 `{ synced, lrc }` 而不是 `lines[]`。
+- 歌词：`/x/player/wbi/v2` 站内字幕（语言优先级人工中文 > `ai-zh` > 其他 `ai-*`）拼成 LRC 字符串，LRCLIB 兜底；LRCLIB 仅命中 `instrumental=true` 的匹配时返回候选 `{ pureMusic = true }`（宿主显示“纯音乐”），均无结果抛 `code=70`。Sulafat 在线歌词解析读取候选 `lrc` 与 `pureMusic`，所以这里返回 `{ synced, lrc }` 或 `{ pureMusic = true }` 而不是 `lines[]`。
 - 登录：Cookie 登录要求 `SESSDATA` 与 `bili_jct`；QR 使用 `passport.bilibili.com` 的 `qrcode/generate` + `qrcode/poll`（`86038/86101/86090/0` → `800/801/802/803`）；`qrUrl` 补 `from=main_web` 并返回裸字符串。匿名请求的 `Set-Cookie` 不再合并进持久化登录 Cookie（仅 QR 流程或已有登录 Cookie 的请求合并），启动时清理不含 `SESSDATA` 的脏 `session_cookie`。
 - 收藏夹：默认收藏夹与自定义收藏夹都由 `playlists`/`playlistSongs` 暴露（名称保持平台原名，如“默认收藏夹”），并在 manifest/describe 声明 Sulafat 扩展能力 `favorites-as-playlists`；宿主据此把收藏夹放入远程歌单分组、不并入“我喜欢”。`favorites` 仍保留给未识别该能力的客户端（Sulafat 以 `limit=1000` 单次调用时插件侧上限 120 行/次）；`setFavorite` 经 `/x/v3/fav/resource/deal` 增删；`removeFromPlaylist` 未实现。
 - 验证范围：`LILT_BILIBILI_PLUGIN=<插件目录> cargo test -p lilt-lua --test live_bilibili -- --ignored --nocapture` 已实测公开 `describe`、`search`、`stream`（standard/exhigh）、媒体下载（m4a 1.3 MB）、`lyrics`（LRCLIB 命中 2045 字节 LRC）、`qrKey/qrUrl` 与无效 Cookie 返回 40/401；**未验证**真实账号扫码/ Cookie 登录、收藏/歌单写入、登录态字幕与原生 UI 播放链路。

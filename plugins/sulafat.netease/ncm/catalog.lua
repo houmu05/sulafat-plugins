@@ -683,7 +683,7 @@ function M.lyrics(id)
         yrv = -1,
     }, "eapi")
     if body.pureMusic == true or body.nolyric == true then
-        return {}
+        return { { pureMusic = true } }
     end
     local lrc, yrc, tlyric, ytlrc, rlyric, yromalrc = extract_lyric(body)
     if lrc == "" and yrc == "" then
@@ -696,6 +696,9 @@ function M.lyrics(id)
             _nmclfl = 1,
         }, "eapi")
         if ok and type(fallback) == "table" then
+            if fallback.pureMusic == true or fallback.nolyric == true then
+                return { { pureMusic = true } }
+            end
             lrc, yrc, tlyric, ytlrc, rlyric, yromalrc = extract_lyric(fallback)
         end
     end

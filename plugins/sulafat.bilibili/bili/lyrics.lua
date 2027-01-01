@@ -208,17 +208,25 @@ local function lrclib_entry(title, artist, duration)
 
   local best = nil
   local best_score = nil
+  local instrumental = false
   for i = 1, #results do
     local item = results[i]
-    if type(item) == "table" and item.instrumental ~= true then
+    if type(item) == "table" then
       local score = score_of(item, name, artist, duration)
-      if score ~= nil and (best_score == nil or score > best_score) then
-        best = item
-        best_score = score
+      if score ~= nil then
+        if item.instrumental == true then
+          instrumental = true
+        elseif best_score == nil or score > best_score then
+          best = item
+          best_score = score
+        end
       end
     end
   end
-  if best == nil then return nil end
+  if best == nil then
+    if instrumental then return { pureMusic = true } end
+    return nil
+  end
 
   local synced = util.text(best.syncedLyrics)
   if synced ~= "" then return { synced = true, lrc = synced } end
