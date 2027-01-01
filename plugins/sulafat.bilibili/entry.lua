@@ -9,6 +9,7 @@ local http = require("bili.http")
 
 local CAPABILITIES = {
   "search", "browseAlbums", "playlists", "editPlaylists", "favorites",
+  "favorites-as-playlists",
   "lyrics", "recommendations", "charts", "homeFeed", "comments", "radio",
 }
 

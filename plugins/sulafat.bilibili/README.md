@@ -22,7 +22,7 @@ UP 主投稿与扫码 / Cookie 登录。接口行为参考 `Yuelioi/bpi-rs` 的�
 | `song` / `album` / `albumSongs` / `albums` | 视频详情、多分 P 视频作为“专辑” |
 | `stream` | `/x/player/playurl` DASH 音频（AAC / FLAC），带 `Referer`+`User-Agent`，备用 CDN 轮换 |
 | `lyrics` | `/x/player/wbi/v2` 站内字幕优先，LRCLIB 兜底；返回 LRC 文本候选 |
-| `favorites` / `setFavorite` | 默认收藏夹读取 / 加取消收藏（需登录） |
+| `favorites` / `setFavorite` | 默认收藏夹读取 / 加取消收藏（需登录；兼容未识别扩展能力的客户端） |
 | `playlists` / `playlistSongs` / `addToPlaylist` / `createPlaylist` | 收藏夹（歌单）读写（不实现 `removeFromPlaylist`） |
 | `artist` / `artistSongs` / `artistAlbums` | UP 主详情与投稿 |
 | `homeFeed` / `charts` / `recommendations` / `radio` / `comments` | 热门、排行、相关推荐、漫游电台、评论 |
@@ -50,6 +50,7 @@ Sulafat 的在线缓存单文件上限 48 MiB，超长视频的无损/高码率�
 
 ## 边界与已知限制
 
+- 插件在 `describe.providers[0].capabilities` 声明 `favorites-as-playlists`：默认收藏夹与自定义收藏夹都属于普通歌单，由 `playlists`/`playlistSongs` 读取；Sulafat 会把它们放在远程歌单分组并显示原名（如“默认收藏夹”），不并入“我喜欢”。`favorites` 操作保留给未识别该扩展能力的客户端。
 - 歌词只返回 `lrc` 字符串（Sulafat 在线歌词解析读取 `lrc`/`wordByWord`）；站内字幕需登录态更完整，未登录或无字幕时走 LRCLIB 匹配。
 - `favorites` 单次最多读取 120 行（Sulafat 以 `limit=1000` 调用一次且不翻页，限制行数以留在插件指令/墙钟预算内）。
 - 未实现 `removeFromPlaylist`（Sulafat/宿主传的是页内位置，而 B 站删除接口需要视频 `aid`）。
