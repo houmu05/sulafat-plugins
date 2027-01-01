@@ -212,7 +212,10 @@ function M.send_captcha(phone)
 end
 
 function M.qr_key()
-    local body = wire.request("/api/login/qrcode/unikey", { type = 3 }, "web")
+    -- Use the encrypted EAPI endpoint like the official client and the
+    -- reference API implementations. The plain web endpoint can accept the
+    -- request while the scanned key later triggers risk control (8821).
+    local body = wire.request("/api/login/qrcode/unikey", { type = 3 }, "eapi")
     local key = model.pick(body, "unikey")
     if key == nil and type(body.data) == "table" then
         key = body.data.unikey
@@ -240,7 +243,7 @@ function M.qr_check(key)
     local body = wire.request("/api/login/qrcode/client/login", {
         key = value,
         type = 3,
-    }, "web", {
+    }, "eapi", {
         allow = { [800] = true, [801] = true, [802] = true, [803] = true, [8821] = true },
     })
     local code = math.floor(model.number(body.code, 801))
