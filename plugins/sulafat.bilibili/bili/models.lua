@@ -58,6 +58,15 @@ function M.song(item, overrides)
       if author == nil then author = owner.name end
     end
   end
+  -- Favorite folders and their playlist rows expose the uploader as
+  -- `upper` (not `author`/`owner`); keep showing the UP master's name.
+  if mid == nil or util.text(author) == "" then
+    local upper = item.upper
+    if type(upper) == "table" then
+      if mid == nil then mid = upper.mid end
+      if util.text(author) == "" then author = upper.name end
+    end
+  end
 
   local cover = image_of(item.pic or item.cover)
   if cover == nil and overrides ~= nil then cover = image_of(overrides.cover) end

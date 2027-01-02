@@ -51,13 +51,27 @@ local function max_number(a, b)
   return right
 end
 
+local INVALID_TITLES = {
+  ["已失效视频"] = true,
+  ["已删除视频"] = true,
+  ["已下线视频"] = true,
+}
+
+-- A favorite/playlist entry is unavailable when its attribute bit 0 is set
+-- or when the platform only returns the "已失效视频" placeholder.
+local function unavailable(item)
+  if type(item) ~= "table" then return true end
+  if util.number(item.attr, 0) % 2 == 1 then return true end
+  return INVALID_TITLES[util.clean_title(item.title)] == true
+end
+
 local function song_rows(rows)
   local out = {}
   local source = util.list(rows)
   local overrides = { id = "" }
   for index = 1, #source do
     local item = source[index]
-    if type(item) == "table" then
+    if type(item) == "table" and not unavailable(item) then
       local bvid = util.text(item.bvid or item.bv_id)
       if bvid ~= "" then
         if type(item.aid) == "number" and item.aid > 0 then

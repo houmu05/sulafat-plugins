@@ -19,7 +19,7 @@ plugins/
 │     ├─ catalog.lua       搜索/目录/歌单/收藏/歌词/音质取流/上报
 │     ├─ discover.lua      首页、排行榜、电台
 │     └─ social.lua        评论、点赞、一起听、播放活动
-└─ sulafat.bilibili/       哔哩哔哩网关（v0.1.1）
+└─ sulafat.bilibili/       哔哩哔哩网关（v0.1.2）
    ├─ manifest.json        provider=bilibili；含 *.bilivideo.{com,cn}:8082 媒体端口白名单
    ├─ entry.lua            操作表（camelCase + snake_case 别名）、describe、错误映射
    ├─ README.md            操作/音质映射/曲目身份/边界
@@ -62,6 +62,7 @@ plugins/
 - 歌词：`/x/player/wbi/v2` 站内字幕（语言优先级人工中文 > `ai-zh` > 其他 `ai-*`）拼成 LRC 字符串，LRCLIB 兜底；LRCLIB 仅命中 `instrumental=true` 的匹配时返回候选 `{ pureMusic = true }`（宿主显示“纯音乐”），均无结果抛 `code=70`。Sulafat 在线歌词解析读取候选 `lrc` 与 `pureMusic`，所以这里返回 `{ synced, lrc }` 或 `{ pureMusic = true }` 而不是 `lines[]`。
 - 登录：Cookie 登录要求 `SESSDATA` 与 `bili_jct`；QR 使用 `passport.bilibili.com` 的 `qrcode/generate` + `qrcode/poll`（`86038/86101/86090/0` → `800/801/802/803`）；`qrUrl` 补 `from=main_web` 并返回裸字符串。匿名请求的 `Set-Cookie` 不再合并进持久化登录 Cookie（仅 QR 流程或已有登录 Cookie 的请求合并），启动时清理不含 `SESSDATA` 的脏 `session_cookie`。
 - 收藏夹：默认收藏夹与自定义收藏夹都由 `playlists`/`playlistSongs` 暴露（名称保持平台原名，如“默认收藏夹”），并在 manifest/describe 声明 Sulafat 扩展能力 `favorites-as-playlists`；宿主据此把收藏夹放入远程歌单分组、不并入“我喜欢”。`favorites` 仍保留给未识别该能力的客户端（Sulafat 以 `limit=1000` 单次调用时插件侧上限 120 行/次）；`setFavorite` 经 `/x/v3/fav/resource/deal` 增删；`removeFromPlaylist` 未实现。
+- 曲目映射：`models.song` 的 UP 主依次取 `author`/`mid`、`owner.name`/`owner.mid`、`upper.name`/`upper.mid`（收藏夹 `/x/v3/fav/resource/list` 与 `playlistSongs` 只返回 `upper`）；`song_rows` 过滤失效视频（`attr` 最低位为 1 或标题为“已失效视频/已删除视频/已下线视频”），覆盖搜索、收藏夹、远程歌单、热门、排行、相关推荐与电台结果。
 - 验证范围：`LILT_BILIBILI_PLUGIN=<插件目录> cargo test -p lilt-lua --test live_bilibili -- --ignored --nocapture` 已实测公开 `describe`、`search`、`stream`（standard/exhigh）、媒体下载（m4a 1.3 MB）、`lyrics`（LRCLIB 命中 2045 字节 LRC）、`qrKey/qrUrl` 与无效 Cookie 返回 40/401；**未验证**真实账号扫码/ Cookie 登录、收藏/歌单写入、登录态字幕与原生 UI 播放链路。
 
 ## 安装
